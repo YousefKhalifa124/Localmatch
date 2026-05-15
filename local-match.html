@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LocalMatch — Find Local Services</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,500;0,9..144,700;1,9..144,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  :root{
+    --ink:#1a1108;--paper:#faf7f2;--warm:#f0ebe0;--card:#fff;
+    --accent:#b85c2a;--accent2:#4a7c59;--accent3:#3a5a8c;
+    --muted:#8c7b6b;--border:#e0d9ce;
+    --tag-bg:#f5efe6;--tag-text:#7a5c3a;
+    --success:#4a7c59;--danger:#b85c2a;
+  }
+  body{font-family:'DM Sans',sans-serif;background:var(--paper);color:var(--ink);min-height:100vh}
+
+  /* NAV */
+  nav{background:var(--ink);color:#fff;padding:0 2rem;display:flex;align-items:center;justify-content:space-between;height:60px;position:sticky;top:0;z-index:100}
+  .nav-logo{font-family:'Fraunces',serif;font-size:1.5rem;font-weight:700;letter-spacing:-0.02em;color:#fff}
+  .nav-logo span{color:#e8a87c}
+  .nav-tabs{display:flex;gap:0;background:rgba(255,255,255,0.08);border-radius:6px;overflow:hidden}
+  .nav-tab{padding:6px 18px;font-size:0.82rem;font-weight:500;cursor:pointer;color:rgba(255,255,255,0.6);border:none;background:transparent;transition:all 0.2s;letter-spacing:0.03em}
+  .nav-tab.active{background:var(--accent);color:#fff}
+  .nav-tab:hover:not(.active){color:#fff;background:rgba(255,255,255,0.12)}
+  .nav-actions{display:flex;gap:12px;align-items:center}
+  .btn{padding:7px 18px;border-radius:6px;font-size:0.82rem;font-weight:500;cursor:pointer;border:none;transition:all 0.2s;font-family:'DM Sans',sans-serif;letter-spacing:0.01em}
+  .btn-outline{background:transparent;border:1px solid rgba(255,255,255,0.3);color:#fff}
+  .btn-outline:hover{border-color:#fff;background:rgba(255,255,255,0.08)}
+  .btn-primary{background:var(--accent);color:#fff}
+  .btn-primary:hover{background:#a34d20;transform:translateY(-1px)}
+  .btn-green{background:var(--accent2);color:#fff}
+  .btn-green:hover{background:#3d6849;transform:translateY(-1px)}
+
+  /* VIEWS */
+  .view{display:none;animation:fadeIn 0.25s ease}
+  .view.active{display:block}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+  /* HERO */
+  .hero{background:var(--ink);color:#fff;padding:4rem 2rem 3.5rem;text-align:center;position:relative;overflow:hidden}
+  .hero::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 80% 60% at 50% 0%,rgba(184,92,42,0.25) 0%,transparent 70%)}
+  .hero-eyebrow{font-size:0.75rem;letter-spacing:0.15em;text-transform:uppercase;color:rgba(255,255,255,0.5);margin-bottom:1rem}
+  .hero h1{font-family:'Fraunces',serif;font-size:clamp(2.2rem,5vw,3.8rem);font-weight:700;line-height:1.1;margin-bottom:1rem;position:relative}
+  .hero h1 em{font-style:italic;color:#e8a87c}
+  .hero p{color:rgba(255,255,255,0.65);font-size:1.05rem;max-width:520px;margin:0 auto 2rem;line-height:1.6}
+  .search-bar{display:flex;gap:0;max-width:560px;margin:0 auto;background:#fff;border-radius:8px;overflow:hidden;box-shadow:0 8px 40px rgba(0,0,0,0.25)}
+  .search-bar input{flex:1;padding:14px 18px;border:none;outline:none;font-size:0.95rem;color:var(--ink);font-family:'DM Sans',sans-serif}
+  .search-bar select{padding:14px 12px;border:none;border-left:1px solid var(--border);outline:none;font-size:0.85rem;color:var(--muted);background:#fff;cursor:pointer;font-family:'DM Sans',sans-serif}
+  .search-bar button{padding:14px 22px;background:var(--accent);color:#fff;border:none;cursor:pointer;font-weight:500;font-size:0.9rem;transition:background 0.2s;font-family:'DM Sans',sans-serif}
+  .search-bar button:hover{background:#a34d20}
+
+  /* CATEGORY PILLS */
+  .categories{padding:1.5rem 2rem;display:flex;gap:8px;overflow-x:auto;background:var(--warm);border-bottom:1px solid var(--border)}
+  .categories::-webkit-scrollbar{display:none}
+  .cat-pill{padding:6px 14px;border-radius:20px;font-size:0.8rem;font-weight:500;cursor:pointer;white-space:nowrap;border:1px solid var(--border);background:#fff;color:var(--ink);transition:all 0.2s;flex-shrink:0}
+  .cat-pill.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .cat-pill:hover:not(.active){border-color:var(--accent);color:var(--accent)}
+
+  /* LISTINGS GRID */
+  .listings-wrap{padding:2rem}
+  .section-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem}
+  .section-head h2{font-family:'Fraunces',serif;font-size:1.5rem;font-weight:500}
+  .sort-select{font-size:0.8rem;color:var(--muted);border:1px solid var(--border);padding:5px 10px;border-radius:6px;background:#fff;cursor:pointer;font-family:'DM Sans',sans-serif;outline:none}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1.25rem}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden;cursor:pointer;transition:all 0.2s}
+  .card:hover{transform:translateY(-3px);box-shadow:0 12px 40px rgba(0,0,0,0.1);border-color:rgba(184,92,42,0.3)}
+  .card-banner{height:140px;position:relative;display:flex;align-items:center;justify-content:center;font-size:3rem}
+  .card-body{padding:1rem 1.1rem 1.1rem}
+  .card-meta{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px}
+  .card-name{font-family:'Fraunces',serif;font-size:1.1rem;font-weight:500;line-height:1.2}
+  .badge{padding:3px 8px;border-radius:4px;font-size:0.7rem;font-weight:600;letter-spacing:0.04em}
+  .badge-open{background:#e8f5ec;color:#2d6e3e}
+  .badge-busy{background:#fef3e8;color:#8a4f10}
+  .card-cat{font-size:0.75rem;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:0.06em}
+  .card-desc{font-size:0.85rem;color:var(--muted);line-height:1.5;margin-bottom:10px}
+  .card-footer{display:flex;justify-content:space-between;align-items:center;padding-top:10px;border-top:1px solid var(--border)}
+  .card-price{font-weight:600;font-size:0.95rem;color:var(--ink)}
+  .card-price span{font-weight:400;font-size:0.75rem;color:var(--muted)}
+  .card-loc{font-size:0.75rem;color:var(--muted);display:flex;align-items:center;gap:4px}
+  .stars{color:#d4820a;font-size:0.8rem}
+  .card-tags{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px}
+  .tag{padding:2px 8px;background:var(--tag-bg);color:var(--tag-text);border-radius:4px;font-size:0.72rem;font-weight:500}
+
+  /* MATCH SCORE */
+  .match-score{display:flex;align-items:center;gap:5px;font-size:0.75rem;font-weight:600}
+  .match-dot{width:8px;height:8px;border-radius:50%;background:var(--accent2)}
+  .match-great{color:var(--accent2)}
+  .match-good{color:#c87c2a}
+
+  /* DETAIL PANEL */
+  .detail-overlay{display:none;position:fixed;inset:0;background:rgba(26,17,8,0.5);z-index:200;animation:fadeIn 0.2s}
+  .detail-overlay.active{display:flex;align-items:flex-start;justify-content:flex-end}
+  .detail-panel{background:var(--card);width:min(520px,100%);height:100vh;overflow-y:auto;padding:0;box-shadow:-8px 0 40px rgba(0,0,0,0.15);animation:slideIn 0.3s ease}
+  @keyframes slideIn{from{transform:translateX(40px);opacity:0}to{transform:translateX(0);opacity:1}}
+  .detail-banner{height:180px;display:flex;align-items:center;justify-content:center;font-size:4rem;position:relative}
+  .detail-close{position:absolute;top:12px;right:12px;width:34px;height:34px;border-radius:50%;background:rgba(0,0,0,0.4);border:none;color:#fff;cursor:pointer;font-size:1.1rem;display:flex;align-items:center;justify-content:center}
+  .detail-body{padding:1.5rem}
+  .detail-head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:1rem}
+  .detail-name{font-family:'Fraunces',serif;font-size:1.6rem;font-weight:700;line-height:1.2}
+  .detail-owner{font-size:0.85rem;color:var(--muted);margin-top:3px}
+  .detail-price-big{font-size:1.3rem;font-weight:600;color:var(--accent);text-align:right}
+  .detail-price-big span{font-size:0.8rem;font-weight:400;color:var(--muted);display:block}
+  .detail-section{margin-bottom:1.4rem}
+  .detail-section h4{font-size:0.72rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);margin-bottom:8px;font-weight:500}
+  .detail-desc{font-size:0.9rem;line-height:1.65;color:var(--ink)}
+  .info-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .info-item{background:var(--warm);border-radius:8px;padding:10px 12px}
+  .info-label{font-size:0.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.07em;margin-bottom:2px}
+  .info-val{font-size:0.9rem;font-weight:500}
+  .reviews-list{display:flex;flex-direction:column;gap:10px}
+  .review{padding:10px 12px;background:var(--warm);border-radius:8px}
+  .review-head{display:flex;justify-content:space-between;margin-bottom:4px}
+  .review-author{font-size:0.82rem;font-weight:500}
+  .review-text{font-size:0.82rem;color:var(--muted);line-height:1.4}
+  .contact-form{background:var(--warm);border-radius:10px;padding:1.2rem}
+  .form-group{margin-bottom:12px}
+  .form-label{font-size:0.78rem;font-weight:500;margin-bottom:4px;display:block;color:var(--ink)}
+  .form-input{width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:6px;font-size:0.88rem;font-family:'DM Sans',sans-serif;background:#fff;outline:none;color:var(--ink);transition:border-color 0.2s}
+  .form-input:focus{border-color:var(--accent)}
+  textarea.form-input{resize:vertical;min-height:80px}
+  .btn-full{width:100%;padding:11px;border-radius:8px;font-size:0.9rem;font-weight:500;cursor:pointer;border:none;font-family:'DM Sans',sans-serif;transition:all 0.2s}
+  .sent-msg{display:none;background:#e8f5ec;color:#2d6e3e;border-radius:8px;padding:12px;font-size:0.85rem;text-align:center;font-weight:500}
+
+  /* POST A SERVICE VIEW */
+  .post-wrap{max-width:680px;margin:0 auto;padding:3rem 2rem}
+  .post-wrap h1{font-family:'Fraunces',serif;font-size:2rem;font-weight:700;margin-bottom:0.4rem}
+  .post-wrap .subtitle{color:var(--muted);font-size:0.9rem;margin-bottom:2.5rem}
+  .form-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:2rem}
+  .form-section-title{font-size:0.7rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);font-weight:600;margin-bottom:1rem;padding-bottom:8px;border-bottom:1px solid var(--border)}
+  .form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+  .form-row.full{grid-template-columns:1fr}
+  .form-group-main{margin-bottom:12px}
+  .form-input-main{width:100%;padding:10px 13px;border:1px solid var(--border);border-radius:8px;font-size:0.9rem;font-family:'DM Sans',sans-serif;background:#fff;outline:none;color:var(--ink);transition:border-color 0.2s}
+  .form-input-main:focus{border-color:var(--accent)}
+  textarea.form-input-main{resize:vertical;min-height:100px}
+  select.form-input-main{cursor:pointer}
+  .emoji-picker{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+  .emoji-opt{width:44px;height:44px;border:1px solid var(--border);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1.4rem;cursor:pointer;transition:all 0.15s;background:#fff}
+  .emoji-opt.selected{border:2px solid var(--accent);background:var(--warm)}
+  .color-picker{display:flex;gap:8px}
+  .color-opt{width:28px;height:28px;border-radius:6px;cursor:pointer;border:2px solid transparent;transition:all 0.15s}
+  .color-opt.selected{border-color:var(--ink);transform:scale(1.15)}
+  .post-success{display:none;text-align:center;padding:3rem 2rem;background:var(--card);border:1px solid var(--border);border-radius:14px}
+  .post-success .big-emoji{font-size:3.5rem;margin-bottom:1rem}
+  .post-success h2{font-family:'Fraunces',serif;font-size:1.6rem;margin-bottom:0.5rem}
+  .post-success p{color:var(--muted);font-size:0.9rem;margin-bottom:1.5rem}
+
+  /* MY SERVICES VIEW */
+  .my-wrap{max-width:900px;margin:0 auto;padding:3rem 2rem}
+  .my-wrap h1{font-family:'Fraunces',serif;font-size:2rem;font-weight:700;margin-bottom:0.4rem}
+  .my-subtitle{color:var(--muted);font-size:0.9rem;margin-bottom:2rem}
+  .stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-bottom:2.5rem}
+  .stat-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:1.2rem;text-align:center}
+  .stat-num{font-family:'Fraunces',serif;font-size:2rem;font-weight:700}
+  .stat-label{font-size:0.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.07em;margin-top:3px}
+  .my-listing{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:1.1rem 1.3rem;display:flex;align-items:center;gap:1rem;margin-bottom:10px}
+  .my-listing-emoji{font-size:2rem;width:50px;height:50px;display:flex;align-items:center;justify-content:center;background:var(--warm);border-radius:8px;flex-shrink:0}
+  .my-listing-info{flex:1}
+  .my-listing-name{font-weight:500;font-size:0.95rem;margin-bottom:2px}
+  .my-listing-meta{font-size:0.78rem;color:var(--muted)}
+  .my-listing-actions{display:flex;gap:8px}
+  .btn-sm{padding:5px 13px;font-size:0.78rem;border-radius:6px;cursor:pointer;border:1px solid var(--border);background:#fff;font-family:'DM Sans',sans-serif;transition:all 0.15s;font-weight:500}
+  .btn-sm:hover{background:var(--warm)}
+  .btn-sm.danger{border-color:#f0a0a0;color:#c0392b}
+  .btn-sm.danger:hover{background:#fef0f0}
+  .inbox-item{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:1rem 1.3rem;margin-bottom:8px;display:flex;gap:12px;align-items:flex-start}
+  .inbox-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);flex-shrink:0;margin-top:5px}
+  .inbox-dot.read{background:var(--border)}
+  .inbox-from{font-size:0.85rem;font-weight:500;margin-bottom:2px}
+  .inbox-msg{font-size:0.82rem;color:var(--muted);line-height:1.4}
+  .inbox-time{font-size:0.72rem;color:var(--muted);margin-top:4px}
+
+  /* EMPTY */
+  .empty{text-align:center;padding:4rem 2rem;color:var(--muted)}
+  .empty-emoji{font-size:3rem;margin-bottom:1rem}
+  .empty p{font-size:0.9rem}
+
+  /* TOAST */
+  .toast{position:fixed;bottom:2rem;right:2rem;background:var(--ink);color:#fff;padding:12px 20px;border-radius:8px;font-size:0.85rem;font-weight:500;z-index:999;transform:translateY(80px);opacity:0;transition:all 0.3s;pointer-events:none}
+  .toast.show{transform:translateY(0);opacity:1}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">Local<span>Match</span></div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showView('browse')">Browse Services</button>
+    <button class="nav-tab" onclick="showView('post')">Post a Service</button>
+    <button class="nav-tab" onclick="showView('my')">My Dashboard</button>
+  </div>
+  <div class="nav-actions">
+    <button class="btn btn-outline" onclick="showView('my')">Sign In</button>
+    <button class="btn btn-primary" onclick="showView('post')">List Your Business</button>
+  </div>
+</nav>
+
+<!-- BROWSE VIEW -->
+<div id="view-browse" class="view active">
+  <div class="hero">
+    <div class="hero-eyebrow">Connecting communities</div>
+    <h1>Find trusted local services,<br><em>matched to you</em></h1>
+    <p>Discover verified businesses in your area. Post a need, get matched, and connect in minutes.</p>
+    <div class="search-bar">
+      <input type="text" placeholder="What service are you looking for?" id="search-input" oninput="filterListings()">
+      <select id="location-filter" onchange="filterListings()">
+        <option value="">All Areas</option>
+        <option value="downtown">Downtown</option>
+        <option value="north">North Side</option>
+        <option value="east">East End</option>
+        <option value="west">West District</option>
+        <option value="south">South Quarter</option>
+      </select>
+      <button onclick="filterListings()">Search</button>
+    </div>
+  </div>
+
+  <div class="categories" id="cat-filter">
+    <div class="cat-pill active" data-cat="" onclick="setCat(this,'')">All Services</div>
+    <div class="cat-pill" data-cat="Home" onclick="setCat(this,'Home')">🏠 Home & Garden</div>
+    <div class="cat-pill" data-cat="Health" onclick="setCat(this,'Health')">💆 Health & Wellness</div>
+    <div class="cat-pill" data-cat="Tech" onclick="setCat(this,'Tech')">💻 Tech & IT</div>
+    <div class="cat-pill" data-cat="Food" onclick="setCat(this,'Food')">🍽 Food & Catering</div>
+    <div class="cat-pill" data-cat="Beauty" onclick="setCat(this,'Beauty')">✂️ Beauty & Grooming</div>
+    <div class="cat-pill" data-cat="Education" onclick="setCat(this,'Education')">📚 Education</div>
+    <div class="cat-pill" data-cat="Events" onclick="setCat(this,'Events')">🎉 Events</div>
+    <div class="cat-pill" data-cat="Legal" onclick="setCat(this,'Legal')">⚖️ Legal & Finance</div>
+    <div class="cat-pill" data-cat="Pet" onclick="setCat(this,'Pet')">🐾 Pet Care</div>
+  </div>
+
+  <div class="listings-wrap">
+    <div class="section-head">
+      <h2 id="result-count">All Services</h2>
+      <select class="sort-select" onchange="sortListings(this.value)">
+        <option value="match">Best Match</option>
+        <option value="rating">Top Rated</option>
+        <option value="price-low">Price: Low to High</option>
+        <option value="price-high">Price: High to Low</option>
+        <option value="newest">Newest</option>
+      </select>
+    </div>
+    <div class="grid" id="listings-grid"></div>
+    <div class="empty" id="no-results" style="display:none">
+      <div class="empty-emoji">🔍</div>
+      <p>No services found for your search.<br>Try different keywords or browse all categories.</p>
+    </div>
+  </div>
+</div>
+
+<!-- POST VIEW -->
+<div id="view-post" class="view">
+  <div class="post-wrap">
+    <h1>List your service</h1>
+    <p class="subtitle">Reach local clients actively looking for what you offer.</p>
+
+    <div class="form-card" id="post-form-card">
+      <div class="form-section-title">Business Info</div>
+      <div class="form-row">
+        <div class="form-group-main">
+          <label class="form-label">Business Name *</label>
+          <input class="form-input-main" type="text" id="p-name" placeholder="e.g. Green Thumb Gardens">
+        </div>
+        <div class="form-group-main">
+          <label class="form-label">Your Name *</label>
+          <input class="form-input-main" type="text" id="p-owner" placeholder="e.g. Sarah Ahmed">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group-main">
+          <label class="form-label">Category *</label>
+          <select class="form-input-main" id="p-cat">
+            <option value="">Select a category</option>
+            <option value="Home">Home & Garden</option>
+            <option value="Health">Health & Wellness</option>
+            <option value="Tech">Tech & IT</option>
+            <option value="Food">Food & Catering</option>
+            <option value="Beauty">Beauty & Grooming</option>
+            <option value="Education">Education</option>
+            <option value="Events">Events</option>
+            <option value="Legal">Legal & Finance</option>
+            <option value="Pet">Pet Care</option>
+          </select>
+        </div>
+        <div class="form-group-main">
+          <label class="form-label">Neighborhood *</label>
+          <select class="form-input-main" id="p-loc">
+            <option value="">Select area</option>
+            <option value="downtown">Downtown</option>
+            <option value="north">North Side</option>
+            <option value="east">East End</option>
+            <option value="west">West District</option>
+            <option value="south">South Quarter</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-section-title" style="margin-top:1.5rem">Service Details</div>
+      <div class="form-row full">
+        <div class="form-group-main">
+          <label class="form-label">Description *</label>
+          <textarea class="form-input-main" id="p-desc" placeholder="Describe what you offer, your experience, and what makes you unique..."></textarea>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group-main">
+          <label class="form-label">Starting Price ($)</label>
+          <input class="form-input-main" type="number" id="p-price" placeholder="e.g. 50">
+        </div>
+        <div class="form-group-main">
+          <label class="form-label">Pricing Type</label>
+          <select class="form-input-main" id="p-pricetype">
+            <option value="per hour">per hour</option>
+            <option value="per session">per session</option>
+            <option value="per project">per project</option>
+            <option value="per day">per day</option>
+            <option value="monthly">monthly</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row full">
+        <div class="form-group-main">
+          <label class="form-label">Tags (comma-separated)</label>
+          <input class="form-input-main" type="text" id="p-tags" placeholder="e.g. organic, weekend, emergency">
+        </div>
+      </div>
+
+      <div class="form-section-title" style="margin-top:1.5rem">Listing Icon</div>
+      <label class="form-label">Choose an icon</label>
+      <div class="emoji-picker" id="emoji-picker">
+        <div class="emoji-opt selected" onclick="selectEmoji(this,'🏡')">🏡</div>
+        <div class="emoji-opt" onclick="selectEmoji(this,'💻')">💻</div>
+        <div class="emoji-opt" onclick="selectEmoji(this,'🍕')">🍕</div>
+        <div class="emoji-opt" onclick="selectEmoji(this,'✂️')">✂️</div>
+        <div class="emoji-opt" onclick="selectEmoji(this,'📚')">📚</div>
+        <div class="emoji-opt" onclick="selectEmoji(this,'🐶')">🐶</div>
+        <div class="emoji-opt" onclick="selectEmoji(this,'💆')">💆</div>
+        <div class="emoji-opt" onclick="selectEmoji(this,'🎉')">🎉</div>
+        <div class="emoji-opt" onclick="selectEmoji(this,'⚖️')">⚖️</div>
+        <div class="emoji-opt" onclick="selectEmoji(this,'🔧')">🔧</div>
+        <div class="emoji-opt" onclick="selectEmoji(this,'🌿')">🌿</div>
+        <div class="emoji-opt" onclick="selectEmoji(this,'🎨')">🎨</div>
+      </div>
+      <label class="form-label" style="margin-top:8px">Banner color</label>
+      <div class="color-picker" id="color-picker">
+        <div class="color-opt selected" onclick="selectColor(this,'#f5ede0')" style="background:#f5ede0"></div>
+        <div class="color-opt" onclick="selectColor(this,'#e0f0ea')" style="background:#e0f0ea"></div>
+        <div class="color-opt" onclick="selectColor(this,'#e0eaf5')" style="background:#e0eaf5"></div>
+        <div class="color-opt" onclick="selectColor(this,'#f5e0e0')" style="background:#f5e0e0"></div>
+        <div class="color-opt" onclick="selectColor(this,'#f0f0e0')" style="background:#f0f0e0"></div>
+        <div class="color-opt" onclick="selectColor(this,'#e8e0f5')" style="background:#e8e0f5"></div>
+      </div>
+
+      <div style="margin-top:2rem;display:flex;gap:12px">
+        <button class="btn-full btn-primary" style="border-radius:8px" onclick="submitListing()">Publish Listing</button>
+        <button class="btn-full" style="background:#fff;border:1px solid var(--border);border-radius:8px;cursor:pointer;font-family:'DM Sans',sans-serif" onclick="showView('browse')">Cancel</button>
+      </div>
+    </div>
+
+    <div class="post-success" id="post-success">
+      <div class="big-emoji">🎉</div>
+      <h2>You're live!</h2>
+      <p>Your service is now visible to local clients in your area.<br>We'll notify you when someone reaches out.</p>
+      <button class="btn btn-primary" onclick="showView('my')">Go to My Dashboard</button>
+      &nbsp;
+      <button class="btn btn-outline" style="background:transparent;border:1px solid var(--border);color:var(--ink);padding:8px 18px;border-radius:6px;cursor:pointer;font-family:'DM Sans',sans-serif" onclick="showView('browse')">Browse Services</button>
+    </div>
+  </div>
+</div>
+
+<!-- MY DASHBOARD VIEW -->
+<div id="view-my" class="view">
+  <div class="my-wrap">
+    <h1>My Dashboard</h1>
+    <p class="my-subtitle">Manage your listings and track inquiries from local clients.</p>
+
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-num" id="stat-listings">2</div>
+        <div class="stat-label">Active Listings</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" style="color:var(--accent)">7</div>
+        <div class="stat-label">New Inquiries</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" style="color:var(--accent2)">4.8 ★</div>
+        <div class="stat-label">Avg. Rating</div>
+      </div>
+    </div>
+
+    <h3 style="font-family:'Fraunces',serif;font-size:1.1rem;margin-bottom:1rem;font-weight:500">My Listings</h3>
+    <div id="my-listings-list"></div>
+
+    <h3 style="font-family:'Fraunces',serif;font-size:1.1rem;margin:2rem 0 1rem;font-weight:500">Recent Inquiries</h3>
+    <div id="inbox-list">
+      <div class="inbox-item">
+        <div class="inbox-dot"></div>
+        <div>
+          <div class="inbox-from">Leila Mansour</div>
+          <div class="inbox-msg">"Hi! I'm looking for weekly garden maintenance — do you cover the east side?"</div>
+          <div class="inbox-time">2 hours ago · Re: Green Thumb Gardens</div>
+        </div>
+      </div>
+      <div class="inbox-item">
+        <div class="inbox-dot"></div>
+        <div>
+          <div class="inbox-from">Omar Khalil</div>
+          <div class="inbox-msg">"Can you do a same-day laptop repair? Mine crashed before a big presentation."</div>
+          <div class="inbox-time">5 hours ago · Re: TechFix Pro</div>
+        </div>
+      </div>
+      <div class="inbox-item">
+        <div class="inbox-dot read"></div>
+        <div>
+          <div class="inbox-from">Nadia Saleh</div>
+          <div class="inbox-msg">"I'd love to book a deep tissue session for next Saturday. Are you available?"</div>
+          <div class="inbox-time">Yesterday · Re: Serenity Massage Studio</div>
+        </div>
+      </div>
+      <div class="inbox-item">
+        <div class="inbox-dot read"></div>
+        <div>
+          <div class="inbox-from">Karim Rashid</div>
+          <div class="inbox-msg">"Do you offer package deals for monthly lessons? I have 2 kids."</div>
+          <div class="inbox-time">2 days ago · Re: MathMinds Tutoring</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- DETAIL PANEL -->
+<div class="detail-overlay" id="detail-overlay" onclick="closeDetail(event)">
+  <div class="detail-panel" id="detail-panel">
+    <div class="detail-banner" id="d-banner">
+      <button class="detail-close" onclick="closeDetailBtn()">✕</button>
+    </div>
+    <div class="detail-body">
+      <div class="detail-head">
+        <div>
+          <div class="detail-name" id="d-name"></div>
+          <div class="detail-owner" id="d-owner"></div>
+        </div>
+        <div class="detail-price-big" id="d-price"></div>
+      </div>
+
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:1.2rem">
+        <span id="d-badge"></span>
+        <span id="d-stars" style="font-size:0.85rem;color:#d4820a;font-weight:500"></span>
+        <span style="font-size:0.82rem;color:var(--muted)" id="d-loc2"></span>
+      </div>
+
+      <div class="detail-section">
+        <h4>About this service</h4>
+        <p class="detail-desc" id="d-desc"></p>
+      </div>
+
+      <div class="detail-section">
+        <h4>Details</h4>
+        <div class="info-grid" id="d-info-grid"></div>
+      </div>
+
+      <div class="detail-section">
+        <h4>Reviews</h4>
+        <div class="reviews-list" id="d-reviews"></div>
+      </div>
+
+      <div class="detail-section">
+        <h4>Send a message</h4>
+        <div class="contact-form">
+          <div class="form-group">
+            <label class="form-label">Your Name</label>
+            <input class="form-input" type="text" placeholder="e.g. Ahmed Hassan">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Your Message</label>
+            <textarea class="form-input" placeholder="Describe what you need and when you're available..."></textarea>
+          </div>
+          <button class="btn-full btn-green" style="border-radius:8px;border:none" onclick="sendInquiry()">Send Inquiry</button>
+          <div class="sent-msg" id="sent-msg">✓ Message sent! The business owner will be in touch soon.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const LISTINGS = [
+  {id:1,name:"Green Thumb Gardens",owner:"Rania Hassan",cat:"Home",emoji:"🌿",color:"#e0f0ea",desc:"Professional garden design, planting, and weekly maintenance. Specializing in organic methods and drought-resistant landscaping. Family-run business with 12 years experience.",tags:["organic","weekly","seasonal"],price:45,pricetype:"per hour",loc:"north",status:"open",rating:4.9,reviews:34,match:98,phone:"555-0141",hours:"Mon–Sat 7am–6pm",joined:"2023"},
+  {id:2,name:"TechFix Pro",owner:"Karim Youssef",cat:"Tech",emoji:"💻",color:"#e0eaf5",desc:"Fast, reliable laptop and phone repair. Same-day service available for most issues. Data recovery, virus removal, and hardware upgrades. No fix, no fee policy.",tags:["same-day","no-fix-no-fee","certified"],price:60,pricetype:"per session",loc:"downtown",status:"open",rating:4.8,reviews:87,match:95,phone:"555-0188",hours:"Daily 9am–9pm",joined:"2022"},
+  {id:3,name:"Serenity Massage Studio",owner:"Layla Farouk",cat:"Health",emoji:"💆",color:"#f5ede0",desc:"Licensed massage therapist with 8 years experience. Swedish, deep tissue, and hot stone treatments. Home visits or studio sessions. Gift vouchers available.",tags:["licensed","home-visits","gift-vouchers"],price:80,pricetype:"per session",loc:"west",status:"open",rating:5.0,reviews:52,match:91,phone:"555-0167",hours:"Tue–Sun 10am–8pm",joined:"2023"},
+  {id:4,name:"Chef Nadia's Kitchen",owner:"Nadia Saleh",cat:"Food",emoji:"🍽",color:"#f5e0e0",desc:"Private chef and catering for events, dinner parties, and meal prep. Specializing in Middle Eastern and Mediterranean cuisine. Dietary accommodations welcome.",tags:["catering","private-chef","dietary-friendly"],price:120,pricetype:"per session",loc:"south",status:"open",rating:4.9,reviews:29,match:88,phone:"555-0155",hours:"By appointment",joined:"2024"},
+  {id:5,name:"MathMinds Tutoring",owner:"Omar El-Sayed",cat:"Education",emoji:"📚",color:"#f0f0e0",desc:"Experienced math and science tutor for grades 6–12 and university. In-person or online. Proven results — 95% of students improve one full grade level.",tags:["grades-6-12","online","university"],price:35,pricetype:"per hour",loc:"east",status:"busy",rating:4.7,reviews:63,match:85,phone:"555-0133",hours:"Daily 3pm–9pm",joined:"2022"},
+  {id:6,name:"Pawsome Pet Care",owner:"Sara & Dina Mostafa",cat:"Pet",emoji:"🐶",color:"#f5ede0",desc:"Dog walking, pet sitting, and grooming. Insured and background-checked. GPS tracking on all walks. We treat your pets like our own.",tags:["insured","GPS-tracked","grooming"],price:25,pricetype:"per hour",loc:"north",status:"open",rating:4.8,reviews:41,match:93,phone:"555-0177",hours:"Daily 7am–8pm",joined:"2023"},
+  {id:7,name:"Sparkle Clean Co.",owner:"Ahmed Rashwan",cat:"Home",emoji:"🏡",color:"#e0eaf5",desc:"Residential and office deep cleaning. Eco-friendly products, vetted staff, flexible scheduling. One-time or regular service packages available.",tags:["eco-friendly","vetted","flexible"],price:90,pricetype:"per session",loc:"downtown",status:"open",rating:4.6,reviews:112,match:82,phone:"555-0122",hours:"Mon–Sat 8am–7pm",joined:"2021"},
+  {id:8,name:"Curl & Cut Studio",owner:"Yasmine Hosny",cat:"Beauty",emoji:"✂️",color:"#e8e0f5",desc:"Specialist in curly and textured hair. Cuts, color, keratin treatments, and braiding. Salon or mobile appointments. First visit consultation is free.",tags:["curly-hair","mobile","free-consultation"],price:55,pricetype:"per session",loc:"west",status:"open",rating:4.9,reviews:76,match:90,phone:"555-0144",hours:"Wed–Mon 10am–7pm",joined:"2023"},
+  {id:9,name:"EventSpark Planning",owner:"Mohamed Amin",cat:"Events",emoji:"🎉",color:"#f5e0e0",desc:"Full-service event planning for weddings, corporate events, and parties. Concept to execution. Vendor coordination, décor, and day-of management.",tags:["weddings","corporate","day-of"],price:500,pricetype:"per project",loc:"south",status:"open",rating:4.7,reviews:18,match:79,phone:"555-0199",hours:"By appointment",joined:"2023"},
+  {id:10,name:"LegalEase Consultancy",owner:"Dr. Hana Badawi",cat:"Legal",emoji:"⚖️",color:"#e0f0ea",desc:"Accessible legal consultations for small businesses and individuals. Contract review, tenancy disputes, and business registration. First 30 mins free.",tags:["small-business","contracts","free-intro"],price:150,pricetype:"per hour",loc:"downtown",status:"open",rating:4.8,reviews:23,match:86,phone:"555-0111",hours:"Sun–Thu 9am–5pm",joined:"2023"},
+];
+
+const SAMPLE_REVIEWS = [
+  ["Absolutely fantastic service, exceeded every expectation!","5 stars","Mariam K."],
+  ["Professional, punctual, and great value for money.","5 stars","Tarek S."],
+  ["Will definitely use again. Highly recommend to everyone.","4 stars","Hana R."],
+  ["Good communication and quality work throughout.","4 stars","Youssef M."],
+];
+
+let currentCat = '';
+let currentSort = 'match';
+let selectedEmoji = '🏡';
+let selectedColor = '#f5ede0';
+let myListings = [...LISTINGS.filter(l=>l.id<=2)];
+
+function showView(v){
+  document.querySelectorAll('.view').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(el=>el.classList.remove('active'));
+  document.getElementById('view-'+v).classList.add('active');
+  const tabs = {browse:0,post:1,my:2};
+  document.querySelectorAll('.nav-tab')[tabs[v]].classList.add('active');
+  if(v==='my') renderMyListings();
+}
+
+function setCat(el,cat){
+  document.querySelectorAll('.cat-pill').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  currentCat = cat;
+  filterListings();
+}
+
+function filterListings(){
+  const q = document.getElementById('search-input').value.toLowerCase();
+  const loc = document.getElementById('location-filter').value;
+  let results = LISTINGS.filter(l=>{
+    const matchQ = !q || l.name.toLowerCase().includes(q) || l.desc.toLowerCase().includes(q) || l.tags.join(' ').includes(q);
+    const matchCat = !currentCat || l.cat===currentCat;
+    const matchLoc = !loc || l.loc===loc;
+    return matchQ && matchCat && matchLoc;
+  });
+  results = sortArr(results,currentSort);
+  renderListings(results);
+}
+
+function sortListings(s){currentSort=s;filterListings();}
+
+function sortArr(arr,s){
+  if(s==='rating') return [...arr].sort((a,b)=>b.rating-a.rating);
+  if(s==='price-low') return [...arr].sort((a,b)=>a.price-b.price);
+  if(s==='price-high') return [...arr].sort((a,b)=>b.price-a.price);
+  if(s==='newest') return [...arr].sort((a,b)=>b.id-a.id);
+  return [...arr].sort((a,b)=>b.match-a.match);
+}
+
+function renderListings(list){
+  const grid = document.getElementById('listings-grid');
+  const none = document.getElementById('no-results');
+  document.getElementById('result-count').textContent = list.length===LISTINGS.length ? 'All Services' : list.length+' service'+(list.length!==1?'s':'')+' found';
+  if(!list.length){grid.innerHTML='';none.style.display='block';return;}
+  none.style.display='none';
+  grid.innerHTML = list.map(l=>`
+    <div class="card" onclick="openDetail(${l.id})">
+      <div class="card-banner" style="background:${l.color}">${l.emoji}</div>
+      <div class="card-body">
+        <div class="card-cat">${l.cat}</div>
+        <div class="card-meta">
+          <div class="card-name">${l.name}</div>
+          <span class="badge ${l.status==='open'?'badge-open':'badge-busy'}">${l.status==='open'?'Open':'Busy'}</span>
+        </div>
+        <div class="card-tags">${l.tags.slice(0,3).map(t=>`<span class="tag">${t}</span>`).join('')}</div>
+        <div class="card-desc">${l.desc.slice(0,85)}…</div>
+        <div class="card-footer">
+          <div>
+            <div class="card-price">$${l.price} <span>${l.pricetype}</span></div>
+            <div class="stars">${'★'.repeat(Math.round(l.rating))} <span style="color:var(--muted);font-size:0.75rem">${l.rating} (${l.reviews})</span></div>
+          </div>
+          <div>
+            <div class="card-loc">📍 ${l.loc}</div>
+            <div class="match-score ${l.match>=90?'match-great':'match-good'}">
+              <div class="match-dot" style="background:${l.match>=90?'var(--accent2)':'var(--accent)'}"></div>
+              ${l.match}% match
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function openDetail(id){
+  const l = LISTINGS.find(x=>x.id===id);
+  if(!l) return;
+  document.getElementById('d-banner').style.background = l.color;
+  document.getElementById('d-banner').innerHTML = `<button class="detail-close" onclick="closeDetailBtn()">✕</button><span style="font-size:4rem">${l.emoji}</span>`;
+  document.getElementById('d-name').textContent = l.name;
+  document.getElementById('d-owner').textContent = 'by '+l.owner;
+  document.getElementById('d-price').innerHTML = `$${l.price}<span>${l.pricetype}</span>`;
+  document.getElementById('d-badge').innerHTML = `<span class="badge ${l.status==='open'?'badge-open':'badge-busy'}">${l.status==='open'?'Open':'Busy'}</span>`;
+  document.getElementById('d-stars').textContent = '★'.repeat(Math.round(l.rating))+' '+l.rating+' ('+l.reviews+' reviews)';
+  document.getElementById('d-loc2').textContent = '📍 '+l.loc.charAt(0).toUpperCase()+l.loc.slice(1);
+  document.getElementById('d-desc').textContent = l.desc;
+  document.getElementById('d-info-grid').innerHTML = [
+    ['Category',l.cat],['Location',l.loc],['Price','$'+l.price+' '+l.pricetype],['Status',l.status==='open'?'Accepting clients':'Currently busy'],['Hours',l.hours],['Phone',l.phone],['Tags',l.tags.join(', ')],['Member since',l.joined]
+  ].map(([k,v])=>`<div class="info-item"><div class="info-label">${k}</div><div class="info-val">${v}</div></div>`).join('');
+  document.getElementById('d-reviews').innerHTML = SAMPLE_REVIEWS.slice(0,3).map(([msg,stars,name])=>`
+    <div class="review">
+      <div class="review-head"><span class="review-author">${name}</span><span class="stars">★★★★★</span></div>
+      <div class="review-text">"${msg}"</div>
+    </div>
+  `).join('');
+  document.getElementById('sent-msg').style.display='none';
+  document.getElementById('detail-overlay').classList.add('active');
+  document.body.style.overflow='hidden';
+}
+
+function closeDetail(e){
+  if(e.target===document.getElementById('detail-overlay')) closeDetailBtn();
+}
+function closeDetailBtn(){
+  document.getElementById('detail-overlay').classList.remove('active');
+  document.body.style.overflow='';
+}
+
+function sendInquiry(){
+  document.getElementById('sent-msg').style.display='block';
+  showToast('Inquiry sent! The business will reply soon.');
+}
+
+function selectEmoji(el,em){
+  document.querySelectorAll('.emoji-opt').forEach(e=>e.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedEmoji = em;
+}
+function selectColor(el,col){
+  document.querySelectorAll('.color-opt').forEach(e=>e.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedColor = col;
+}
+
+function submitListing(){
+  const name = document.getElementById('p-name').value.trim();
+  const owner = document.getElementById('p-owner').value.trim();
+  const cat = document.getElementById('p-cat').value;
+  const loc = document.getElementById('p-loc').value;
+  const desc = document.getElementById('p-desc').value.trim();
+  if(!name||!owner||!cat||!loc||!desc){showToast('Please fill in all required fields.');return;}
+  const price = parseInt(document.getElementById('p-price').value)||50;
+  const pricetype = document.getElementById('p-pricetype').value;
+  const rawTags = document.getElementById('p-tags').value.split(',').map(t=>t.trim()).filter(Boolean);
+  const newL = {
+    id:LISTINGS.length+1,name,owner,cat,emoji:selectedEmoji,color:selectedColor,
+    desc,tags:rawTags.slice(0,3),price,pricetype,loc,status:'open',
+    rating:0,reviews:0,match:99,phone:'—',hours:'Contact for hours',joined:'2026'
+  };
+  LISTINGS.unshift(newL);
+  myListings.unshift(newL);
+  document.getElementById('post-form-card').style.display='none';
+  document.getElementById('post-success').style.display='block';
+  document.getElementById('stat-listings').textContent = myListings.length;
+  showToast('🎉 Your listing is live!');
+}
+
+function renderMyListings(){
+  const el = document.getElementById('my-listings-list');
+  if(!myListings.length){el.innerHTML='<div class="empty"><div class="empty-emoji">📋</div><p>No listings yet. <a href="#" onclick="showView(\'post\')">Post your first service</a>.</p></div>';return;}
+  el.innerHTML = myListings.map(l=>`
+    <div class="my-listing">
+      <div class="my-listing-emoji">${l.emoji}</div>
+      <div class="my-listing-info">
+        <div class="my-listing-name">${l.name}</div>
+        <div class="my-listing-meta">${l.cat} · ${l.loc} · $${l.price} ${l.pricetype} · <span style="color:${l.status==='open'?'var(--accent2)':'var(--accent)'}">${l.status}</span></div>
+      </div>
+      <div class="my-listing-actions">
+        <button class="btn-sm" onclick="openDetail(${l.id})">View</button>
+        <button class="btn-sm" onclick="toggleStatus(${l.id})" id="toggle-${l.id}">${l.status==='open'?'Mark Busy':'Mark Open'}</button>
+        <button class="btn-sm danger" onclick="removeListing(${l.id})">Remove</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function toggleStatus(id){
+  const l = LISTINGS.find(x=>x.id===id);
+  const ml = myListings.find(x=>x.id===id);
+  if(l) l.status = l.status==='open'?'busy':'open';
+  if(ml) ml.status = ml.status==='open'?'busy':'open';
+  renderMyListings();
+  showToast('Status updated.');
+}
+
+function removeListing(id){
+  const idx = myListings.findIndex(x=>x.id===id);
+  if(idx>-1) myListings.splice(idx,1);
+  const gi = LISTINGS.findIndex(x=>x.id===id);
+  if(gi>-1) LISTINGS.splice(gi,1);
+  document.getElementById('stat-listings').textContent = myListings.length;
+  renderMyListings();
+  showToast('Listing removed.');
+}
+
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),3000);
+}
+
+// Init
+filterListings();
+</script>
+</body>
+</html>
